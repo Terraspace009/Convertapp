@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0a0a0f" />
+<title>TERRA-CONVERT</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='80' font-size='80'%3E⬢%3C/text%3E%3C/svg%3E" />
+<style>
+  /* ============ DEFASTEN CHROME / IRIDESCENT TERRA AESTHETIC ============ */
+  :root {
+    --bg-0: #05060a;
+    --bg-1: #0a0c14;
+    --bg-2: #12141d;
+    --chrome-1: #c8cdd6;
+    --chrome-2: #8891a3;
+    --chrome-3: #3d4456;
+    --irid-1: #ff6ec7;   /* pink */
+    --irid-2: #7b61ff;   /* violet */
+    --irid-3: #4fc3f7;   /* cyan */
+    --irid-4: #b8ff9e;   /* lime */
+    --irid-5: #ffd86b;   /* amber */
+    --fg: #e8ecf4;
+    --fg-dim: #7f869a;
+    --border: rgba(200, 205, 214, 0.18);
+    --border-hot: rgba(255, 110, 199, 0.6);
+    --glass: rgba(18, 20, 29, 0.7);
+    --mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; width: 100%; }
+
+  body {
+    font-family: var(--mono);
+    color: var(--fg);
+    background: var(--bg-0);
+    overflow-x: hidden;
+    min-height: 100vh;
+    position: relative;
+    letter-spacing: 0.02em;
+  }
+
+  /* iridescent gradient mesh background */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 15% 20%, rgba(255, 110, 199, 0.15), transparent 60%),
+      radial-gradient(ellipse 50% 60% at 85% 30%, rgba(123, 97, 255, 0.18), transparent 65%),
+      radial-gradient(ellipse 70% 50% at 50% 100%, rgba(79, 195, 247, 0.12), transparent 60%),
+      radial-gradient(ellipse 40% 40% at 90% 90%, rgba(184, 255, 158, 0.08), transparent 55%);
+    z-index: -2;
+    animation: mesh-drift 28s ease-in-out infinite alternate;
+  }
+  @keyframes mesh-drift {
+    0%   { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(-2%, 1%) scale(1.05); }
+  }
+
+  /* subtle noise overlay */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.035 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    opacity: 0.8;
+    pointer-events: none;
+    z-index: -1;
+    mix-blend-mode: overlay;
+  }
+
+  /* ============ LAYOUT ============ */
+  .app {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+    position: relative;
+  }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 20px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  header::after {
+    content: "";
+    position: absolute;
+    left: 0; bottom: -1px;
+    height: 1px;
+    width: 30%;
+    background: linear-gradient(90deg, var(--irid-1), var(--irid-2), var(--irid-3), transparent);
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .brand-mark {
+    font-size: 22px;
+    background: linear-gradient(135deg, var(--chrome-1), var(--chrome-3) 50%, var(--chrome-1));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 6px rgba(200, 205, 214, 0.25));
+  }
+  .brand-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    background: linear-gradient(90deg, var(--irid-1), var(--irid-2) 40%, var(--irid-3) 70%, var(--irid-4));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--fg-dim);
+    letter-spacing: 0.2em;
+  }
+  .tag {
+    font-size: 10px;
+    color: var(--fg-dim);
+    letter-spacing: 0.2em;
+    text-align: right;
+  }
+  .tag b { color: var(--irid-4); font-weight: 400; }
+
+  /* ============ DROP ZONE ============ */
+  .drop {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 56px 24px;
+    text-align: center;
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: all 0.25s ease;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .drop::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+    padding: 1px;
+    background: linear-gradient(135deg, var(--irid-1), var(--irid-2), var(--irid-3), var(--irid-4));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask-composite: exclude;
+    opacity: 0.35;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+  }
+  .drop:hover::before,
+  .drop.hot::before { opacity: 1; }
+  .drop.hot {
+    transform: scale(1.01);
+    background: rgba(30, 20, 40, 0.7);
+  }
+
+  .drop-icon {
+    font-size: 42px;
+    background: linear-gradient(135deg, var(--chrome-1), var(--chrome-3) 50%, var(--chrome-1));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin-bottom: 12px;
+    display: inline-block;
+  }
+  .drop-title {
+    font-size: 14px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    color: var(--fg);
+  }
+  .drop-sub {
+    font-size: 11px;
+    color: var(--fg-dim);
+    letter-spacing: 0.15em;
+  }
+  .drop-sub span {
+    color: var(--irid-3);
+  }
+
+  #file-input { display: none; }
+
+  /* ============ OPTIONS PANEL ============ */
+  .panel {
+    margin-top: 24px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: 20px;
+    display: none;
+  }
+  .panel.show { display: block; animation: slide-up 0.35s ease; }
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .panel-title {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .panel-title::before {
+    content: "";
+    width: 6px; height: 6px;
+    background: var(--irid-1);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--irid-1);
+  }
+
+  .opts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .opt {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .opt label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+  }
+  .opt select,
+  .opt input[type=number],
+  .opt input[type=text] {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .opt select:focus,
+  .opt input:focus {
+    border-color: var(--irid-2);
+    box-shadow: 0 0 0 3px rgba(123, 97, 255, 0.15);
+  }
+
+  .slider-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .slider-wrap input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    background: linear-gradient(90deg, var(--irid-1), var(--irid-2), var(--irid-3));
+    border-radius: 2px;
+    outline: none;
+  }
+  .slider-wrap input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--chrome-1), var(--chrome-3));
+    border: 1px solid var(--chrome-1);
+    cursor: pointer;
+    box-shadow: 0 0 6px rgba(255, 110, 199, 0.5);
+  }
+  .slider-wrap input[type=range]::-moz-range-thumb {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--chrome-1), var(--chrome-3));
+    border: 1px solid var(--chrome-1);
+    cursor: pointer;
+  }
+  .slider-val {
+    min-width: 44px;
+    text-align: right;
+    font-size: 12px;
+    color: var(--irid-3);
+  }
+
+  /* ============ BUTTON ============ */
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px 28px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--bg-2), var(--bg-1));
+    color: var(--fg);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    cursor: pointer;
+    overflow: hidden;
+    transition: all 0.25s ease;
+  }
+  .btn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+    padding: 1px;
+    background: linear-gradient(135deg, var(--irid-1), var(--irid-2), var(--irid-3), var(--irid-4));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask-composite: exclude;
+    opacity: 0.5;
+    transition: opacity 0.25s;
+  }
+  .btn:hover::before { opacity: 1; }
+  .btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(123, 97, 255, 0.25);
+  }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, rgba(255, 110, 199, 0.15), rgba(123, 97, 255, 0.15));
+    width: 100%;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .btn-ghost {
+    background: transparent;
+    padding: 10px 16px;
+  }
+
+  /* ============ QUEUE / FILE LIST ============ */
+  .queue {
+    margin-top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .queue-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+    padding: 0 4px;
+  }
+  .queue-count b {
+    color: var(--irid-3);
+    font-weight: 400;
+  }
+
+  .item {
+    display: grid;
+    grid-template-columns: 40px 1fr auto;
+    gap: 14px;
+    align-items: center;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--glass);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: border-color 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .item.done { border-color: rgba(184, 255, 158, 0.4); }
+  .item.err  { border-color: rgba(255, 80, 120, 0.5); }
+
+  .item-icon {
+    width: 40px; height: 40px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--bg-2), var(--bg-1));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .item-icon img,
+  .item-icon video {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+
+  .item-info { min-width: 0; }
+  .item-name {
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--fg);
+  }
+  .item-meta {
+    font-size: 10px;
+    color: var(--fg-dim);
+    letter-spacing: 0.1em;
+    margin-top: 3px;
+    display: flex;
+    gap: 10px;
+  }
+  .item-meta span { display: inline-flex; align-items: center; gap: 4px; }
+  .item-meta b {
+    color: var(--irid-3);
+    font-weight: 400;
+  }
+
+  .item-status {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+    text-align: right;
+  }
+  .item.done .item-status { color: var(--irid-4); }
+  .item.err .item-status { color: #ff5078; }
+  .item.running .item-status { color: var(--irid-1); }
+
+  .item-progress {
+    position: absolute;
+    left: 0; bottom: 0;
+    height: 2px;
+    width: 0%;
+    background: linear-gradient(90deg, var(--irid-1), var(--irid-2), var(--irid-3));
+    transition: width 0.15s ease;
+  }
+
+  .item-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .mini-btn {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+  .mini-btn:hover {
+    border-color: var(--irid-3);
+    color: var(--irid-3);
+  }
+  .mini-btn.danger:hover {
+    border-color: #ff5078;
+    color: #ff5078;
+  }
+
+  /* ============ STATUS / TOAST ============ */
+  .status {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--fg-dim);
+    letter-spacing: 0.1em;
+    display: none;
+  }
+  .status.show { display: block; }
+  .status b { color: var(--irid-5); font-weight: 400; }
+
+  /* ============ FOOTER ============ */
+  footer {
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--fg-dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  footer a {
+    color: var(--fg-dim);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  footer a:hover { color: var(--irid-3); }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 600px) {
+    .app { padding: 20px 16px 60px; }
+    header { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .tag { text-align: left; }
+    .drop { padding: 40px 16px; }
+    .brand-title { font-size: 16px; }
+    .item { grid-template-columns: 36px 1fr; }
+    .item-status { grid-column: 1 / -1; text-align: left; padding-top: 6px; border-top: 1px dashed var(--border); }
+  }
+
+  /* chrome scrollbar */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--bg-0); }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(var(--chrome-3), var(--chrome-2));
+    border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <header>
+    <div class="brand">
+      <span class="brand-mark">⬢</span>
+      <span class="brand-title">TERRA-CONVERT</span>
+      <span class="brand-sub">// v0.1</span>
+    </div>
+    <div class="tag">
+      CLIENT-SIDE · <b>NO UPLOADS</b> · FILES STAY LOCAL
+      <div id="iso-indicator" style="margin-top:4px;font-size:9px;"></div>
+    </div>
+  </header>
+
+  <!-- DROP ZONE -->
+  <div class="drop" id="drop">
+    <div class="drop-icon">◈</div>
+    <div class="drop-title">Drop Files or Click</div>
+    <div class="drop-sub">
+      <span>IMG</span> · <span>AUDIO</span> · <span>VIDEO</span>  —  batch ok
+    </div>
+    <input type="file" id="file-input" multiple
+      accept="image/*,audio/*,video/*" />
+  </div>
+
+  <!-- OPTIONS -->
+  <div class="panel" id="opts-panel">
+    <div class="panel-title">Convert Settings</div>
+    <div class="opts-grid" id="opts-grid"></div>
+    <button class="btn btn-primary" id="convert-btn">
+      ▸ Run Conversion
+    </button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <!-- QUEUE -->
+  <div class="queue" id="queue" style="display:none;">
+    <div class="queue-header">
+      <span class="queue-count">Queue · <b><span id="q-count">0</span></b></span>
+      <button class="mini-btn" id="clear-btn">Clear All</button>
+    </div>
+    <div id="items"></div>
+  </div>
+
+  <footer>
+    <span>TERRA-CONVERT</span>
+    <span><a href="https://terra-visual.vercel.app" target="_blank">TERRA-VISUAL ↗</a></span>
+  </footer>
+</div>
+
+<!-- ffmpeg.wasm - loaded lazily when video/audio conversion is triggered -->
+<script>
+/* ================================================================
+   TERRA-CONVERT
+   single-file client-side media converter
+   - images:  Canvas API (instant)
+   - audio:   ffmpeg.wasm (lazy load)
+   - video:   ffmpeg.wasm (lazy load)
+================================================================ */
+
+const $ = (id) => document.getElementById(id);
+const drop      = $('drop');
+const fileInput = $('file-input');
+const optsPanel = $('opts-panel');
+const optsGrid  = $('opts-grid');
+const convertBtn= $('convert-btn');
+const statusEl  = $('status');
+const queueEl   = $('queue');
+const itemsEl   = $('items');
+const qCount    = $('q-count');
+const clearBtn  = $('clear-btn');
+
+// ---------- STATE ----------
+let files = [];      // File[]
+let mediaType = null;  // 'image' | 'audio' | 'video' | 'mixed'
+let ffmpeg = null;
+let ffmpegLoading = null;
+
+// ---------- FORMAT CATALOG ----------
+const FORMATS = {
+  image: {
+    out: ['png','jpg','webp','bmp'],
+    defaultOut: 'webp',
+  },
+  audio: {
+    out: ['mp3','wav','ogg','flac','m4a'],
+    defaultOut: 'mp3',
+  },
+  video: {
+    out: ['mp4','webm','mov','gif'],
+    defaultOut: 'mp4',
+  },
+};
+
+function getType(file) {
+  if (file.type.startsWith('image/')) return 'image';
+  if (file.type.startsWith('audio/')) return 'audio';
+  if (file.type.startsWith('video/')) return 'video';
+  // fallback by extension
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (['png','jpg','jpeg','webp','bmp','gif','heic'].includes(ext)) return 'image';
+  if (['mp3','wav','ogg','flac','m4a','aac'].includes(ext)) return 'audio';
+  if (['mp4','webm','mov','mkv','avi'].includes(ext)) return 'video';
+  return null;
+}
+
+function fmtBytes(b) {
+  if (b < 1024) return b + 'B';
+  if (b < 1048576) return (b/1024).toFixed(1) + 'KB';
+  if (b < 1073741824) return (b/1048576).toFixed(1) + 'MB';
+  return (b/1073741824).toFixed(2) + 'GB';
+}
+
+// ---------- CROSS-ORIGIN ISOLATION CHECK (on load) ----------
+(function checkIsolation() {
+  const ind = document.getElementById('iso-indicator');
+  const ok = typeof SharedArrayBuffer !== 'undefined';
+  if (ok) {
+    ind.innerHTML = '<span style="color:var(--irid-4);">● FFMPEG READY</span>';
+  } else {
+    ind.innerHTML = '<span style="color:#ff5078;">● IMG ONLY · no COOP/COEP</span>';
+  }
+})();
+
+// ---------- DROP ZONE ----------
+drop.addEventListener('click', () => fileInput.click());
+drop.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  drop.classList.add('hot');
+});
+drop.addEventListener('dragleave', () => drop.classList.remove('hot'));
+drop.addEventListener('drop', (e) => {
+  e.preventDefault();
+  drop.classList.remove('hot');
+  handleFiles([...e.dataTransfer.files]);
+});
+fileInput.addEventListener('change', (e) => {
+  handleFiles([...e.target.files]);
+  fileInput.value = '';
+});
+
+function handleFiles(list) {
+  const valid = list.filter(f => {
+    const t = getType(f);
+    return t !== null;
+  });
+  if (!valid.length) {
+    showStatus('No supported files. Try image, audio, or video.', 'err');
+    return;
+  }
+  files = [...files, ...valid];
+  detectType();
+  renderQueue();
+  renderOpts();
+}
+
+function detectType() {
+  const types = new Set(files.map(getType));
+  if (types.size === 1) mediaType = [...types][0];
+  else mediaType = 'mixed';
+}
+
+// ---------- QUEUE RENDER ----------
+function renderQueue() {
+  if (!files.length) {
+    queueEl.style.display = 'none';
+    optsPanel.classList.remove('show');
+    return;
+  }
+  queueEl.style.display = 'flex';
+  qCount.textContent = files.length;
+  itemsEl.innerHTML = '';
+
+  files.forEach((f, i) => {
+    const t = getType(f);
+    const item = document.createElement('div');
+    item.className = 'item';
+    item.dataset.idx = i;
+
+    const icon = document.createElement('div');
+    icon.className = 'item-icon';
+    if (t === 'image') {
+      const img = document.createElement('img');
+      img.src = URL.createObjectURL(f);
+      icon.appendChild(img);
+    } else {
+      icon.textContent = t === 'audio' ? '♪' : '▶';
+    }
+
+    const info = document.createElement('div');
+    info.className = 'item-info';
+    info.innerHTML = `
+      <div class="item-name">${f.name}</div>
+      <div class="item-meta">
+        <span>TYPE <b>${t.toUpperCase()}</b></span>
+        <span>SIZE <b>${fmtBytes(f.size)}</b></span>
+      </div>
+    `;
+
+    const status = document.createElement('div');
+    status.className = 'item-status';
+    status.textContent = 'READY';
+    status.dataset.role = 'status';
+
+    const actions = document.createElement('div');
+    actions.className = 'item-actions';
+    const rm = document.createElement('button');
+    rm.className = 'mini-btn danger';
+    rm.textContent = '✕';
+    rm.onclick = () => {
+      files.splice(i, 1);
+      detectType();
+      renderQueue();
+      renderOpts();
+    };
+    actions.appendChild(rm);
+
+    const right = document.createElement('div');
+    right.appendChild(status);
+    right.appendChild(actions);
+
+    const prog = document.createElement('div');
+    prog.className = 'item-progress';
+    prog.dataset.role = 'prog';
+
+    item.appendChild(icon);
+    item.appendChild(info);
+    item.appendChild(right);
+    item.appendChild(prog);
+    itemsEl.appendChild(item);
+  });
+}
+
+clearBtn.onclick = () => {
+  files = [];
+  mediaType = null;
+  renderQueue();
+  renderOpts();
+  hideStatus();
+};
+
+// ---------- OPTIONS RENDER ----------
+function renderOpts() {
+  optsGrid.innerHTML = '';
+  if (!files.length) { optsPanel.classList.remove('show'); return; }
+
+  if (mediaType === 'mixed') {
+    optsGrid.innerHTML = `
+      <div class="opt" style="grid-column: 1 / -1;">
+        <label>Mixed file types</label>
+        <div style="font-size:12px;color:var(--fg-dim);line-height:1.6;">
+          Queue contains <b style="color:var(--irid-3)">multiple media types</b>. Each file will convert to its category's default format:
+          <br/>images → webp · audio → mp3 · video → mp4
+        </div>
+      </div>
+    `;
+    optsPanel.classList.add('show');
+    return;
+  }
+
+  const cfg = FORMATS[mediaType];
+  // Output format
+  optsGrid.appendChild(makeSelect('out-fmt', 'Output Format', cfg.out, cfg.defaultOut));
+
+  if (mediaType === 'image') {
+    optsGrid.appendChild(makeSlider('img-quality', 'Quality', 1, 100, 90, '%'));
+    optsGrid.appendChild(makeNumber('img-maxw', 'Max Width (px)', 0, 'auto'));
+  }
+  if (mediaType === 'audio') {
+    optsGrid.appendChild(makeSelect('audio-bitrate', 'Bitrate', ['96k','128k','192k','256k','320k'], '192k'));
+  }
+  if (mediaType === 'video') {
+    optsGrid.appendChild(makeSelect('vid-res', 'Resolution', ['original','1920x1080','1280x720','854x480','640x360'], 'original'));
+    optsGrid.appendChild(makeSelect('vid-bitrate', 'Video Bitrate', ['500k','1M','2M','4M','8M'], '2M'));
+    optsGrid.appendChild(makeSelect('vid-extract', 'Extract Audio', ['no','yes'], 'no'));
+  }
+
+  optsPanel.classList.add('show');
+}
+
+function makeSelect(id, label, options, def) {
+  const wrap = document.createElement('div');
+  wrap.className = 'opt';
+  wrap.innerHTML = `<label>${label}</label>
+    <select id="${id}">${options.map(o => `<option value="${o}" ${o===def?'selected':''}>${o}</option>`).join('')}</select>`;
+  return wrap;
+}
+function makeNumber(id, label, def, placeholder='') {
+  const wrap = document.createElement('div');
+  wrap.className = 'opt';
+  wrap.innerHTML = `<label>${label}</label>
+    <input type="number" id="${id}" value="${def||''}" placeholder="${placeholder}" min="0" />`;
+  return wrap;
+}
+function makeSlider(id, label, min, max, def, unit='') {
+  const wrap = document.createElement('div');
+  wrap.className = 'opt';
+  wrap.innerHTML = `<label>${label}</label>
+    <div class="slider-wrap">
+      <input type="range" id="${id}" min="${min}" max="${max}" value="${def}" />
+      <span class="slider-val" id="${id}-val">${def}${unit}</span>
+    </div>`;
+  setTimeout(() => {
+    const r = wrap.querySelector('input');
+    const v = wrap.querySelector('.slider-val');
+    r.addEventListener('input', () => v.textContent = r.value + unit);
+  });
+  return wrap;
+}
+
+// ---------- STATUS ----------
+function showStatus(msg, type='info') {
+  statusEl.innerHTML = msg;
+  statusEl.classList.add('show');
+}
+function hideStatus() { statusEl.classList.remove('show'); }
+
+// ---------- FFMPEG LAZY LOAD ----------
+// Strategy: load every ffmpeg file via toBlobURL so the worker is spawned
+// from a same-origin blob: URL. This bypasses the COEP credentialless
+// restriction on cross-origin worker scripts.
+async function loadFFmpeg() {
+  if (ffmpeg) return ffmpeg;
+  if (ffmpegLoading) return ffmpegLoading;
+
+  // pre-flight: SharedArrayBuffer requires cross-origin isolation (COOP/COEP headers)
+  if (typeof SharedArrayBuffer === 'undefined') {
+    const host = location.hostname || 'local';
+    const msg = `
+      ✕ <b>ffmpeg.wasm needs cross-origin isolation.</b><br/>
+      SharedArrayBuffer is not available on this page (${host}).<br/>
+      → Deploy with the <code style="color:var(--irid-3)">vercel.json</code> headers included.
+    `;
+    showStatus(msg);
+    throw new Error('SharedArrayBuffer unavailable (cross-origin isolation required)');
+  }
+
+  showStatus('◌ Loading ffmpeg.wasm… <b>first time only · ~30MB</b>');
+
+  ffmpegLoading = (async () => {
+    // Use jsdelivr — serves Access-Control-Allow-Origin: * so fetch() cross-origin works
+    const CDN = 'https://cdn.jsdelivr.net/npm';
+    const FF_VER = '0.12.10';
+    const UTIL_VER = '0.12.1';
+    const CORE_VER = '0.12.6';
+
+    // Load the ffmpeg UMD wrapper and util via <script> tags (these don't need to be workers)
+    await loadScript(`${CDN}/@ffmpeg/ffmpeg@${FF_VER}/dist/umd/ffmpeg.js`);
+    await loadScript(`${CDN}/@ffmpeg/util@${UTIL_VER}/dist/umd/index.js`);
+
+    const { FFmpeg } = window.FFmpegWASM;
+    const { toBlobURL, fetchFile } = window.FFmpegUtil;
+
+    const coreBase = `${CDN}/@ffmpeg/core@${CORE_VER}/dist/umd`;
+
+    const f = new FFmpeg();
+    f.on('log', ({ message }) => { /* silent */ });
+
+    // CRITICAL: every file must become a same-origin blob: URL, including the
+    // worker script, because COEP: credentialless blocks cross-origin workers.
+    // The FFmpeg v0.12 UMD build internally creates a worker from the script
+    // path we provide as classWorkerURL.
+    const classWorkerURL = await toBlobURL(
+      `${CDN}/@ffmpeg/ffmpeg@${FF_VER}/dist/umd/814.ffmpeg.js`,
+      'text/javascript'
+    );
+
+    await f.load({
+      classWorkerURL,
+      coreURL: await toBlobURL(`${coreBase}/ffmpeg-core.js`,   'text/javascript'),
+      wasmURL: await toBlobURL(`${coreBase}/ffmpeg-core.wasm`, 'application/wasm'),
+    });
+
+    f._fetchFile = fetchFile;
+    ffmpeg = f;
+    hideStatus();
+    return f;
+  })();
+
+  try {
+    return await ffmpegLoading;
+  } catch (e) {
+    ffmpegLoading = null;
+    const msg = (e && e.message) ? e.message : String(e);
+    showStatus(`✕ ffmpeg.wasm failed to load.<br/><span style="color:var(--fg-dim);font-size:10px;">${msg}</span>`);
+    throw e;
+  }
+}
+
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = res;
+    s.onerror = () => rej(new Error('Failed: ' + src));
+    document.head.appendChild(s);
+  });
+}
+
+// ---------- CONVERT: IMAGE (Canvas) ----------
+async function convertImage(file, fmt, quality, maxW) {
+  const img = await new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = rej;
+    im.src = URL.createObjectURL(file);
+  });
+
+  let w = img.naturalWidth, h = img.naturalHeight;
+  if (maxW && maxW > 0 && w > maxW) {
+    h = Math.round(h * (maxW / w));
+    w = maxW;
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  // fill white background for jpg (no alpha)
+  if (fmt === 'jpg' || fmt === 'jpeg') {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+  }
+  ctx.drawImage(img, 0, 0, w, h);
+
+  const mime = fmt === 'jpg' ? 'image/jpeg'
+             : fmt === 'bmp' ? 'image/bmp'
+             : `image/${fmt}`;
+  const q = quality / 100;
+
+  const blob = await new Promise((res) => {
+    canvas.toBlob(res, mime, q);
+  });
+  if (!blob) throw new Error(`Browser cannot encode ${fmt}`);
+  return blob;
+}
+
+// ---------- CONVERT: FFMPEG (audio/video) ----------
+async function convertWithFFmpeg(file, outFmt, opts, progressCb) {
+  const f = await loadFFmpeg();
+  const inName = 'in_' + Date.now() + '.' + file.name.split('.').pop().toLowerCase();
+  const outName = 'out_' + Date.now() + '.' + outFmt;
+
+  await f.writeFile(inName, await f._fetchFile(file));
+
+  // build command
+  const args = ['-i', inName];
+  if (opts.audioBitrate)       args.push('-b:a', opts.audioBitrate);
+  if (opts.videoBitrate)       args.push('-b:v', opts.videoBitrate);
+  if (opts.scale && opts.scale !== 'original') {
+    args.push('-vf', `scale=${opts.scale.replace('x',':')}`);
+  }
+  if (opts.extractAudio) {
+    args.push('-vn');
+  }
+  if (outFmt === 'gif') {
+    args.push('-vf', 'fps=12,scale=480:-1:flags=lanczos');
+  }
+  if (outFmt === 'mp4') {
+    args.push('-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p');
+  }
+  args.push(outName);
+
+  const onProg = ({ progress }) => {
+    if (progressCb) progressCb(Math.min(99, progress * 100));
+  };
+  f.on('progress', onProg);
+
+  try {
+    await f.exec(args);
+  } finally {
+    f.off('progress', onProg);
+  }
+
+  const data = await f.readFile(outName);
+  await f.deleteFile(inName);
+  await f.deleteFile(outName);
+
+  const mime = outFmt === 'mp4' ? 'video/mp4'
+             : outFmt === 'webm' ? 'video/webm'
+             : outFmt === 'mov' ? 'video/quicktime'
+             : outFmt === 'gif' ? 'image/gif'
+             : outFmt === 'mp3' ? 'audio/mpeg'
+             : outFmt === 'wav' ? 'audio/wav'
+             : outFmt === 'ogg' ? 'audio/ogg'
+             : outFmt === 'flac' ? 'audio/flac'
+             : outFmt === 'm4a' ? 'audio/mp4'
+             : 'application/octet-stream';
+
+  return new Blob([data.buffer], { type: mime });
+}
+
+// ---------- RUN ----------
+convertBtn.addEventListener('click', runAll);
+
+async function runAll() {
+  if (!files.length) return;
+  convertBtn.disabled = true;
+
+  const results = [];
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    const t = getType(file);
+    const item = itemsEl.querySelector(`[data-idx="${i}"]`);
+    const statusSlot = item.querySelector('[data-role=status]');
+    const progSlot   = item.querySelector('[data-role=prog]');
+    const actions    = item.querySelector('.item-actions');
+
+    item.classList.remove('done','err');
+    item.classList.add('running');
+    statusSlot.textContent = 'CONVERTING…';
+    progSlot.style.width = '0%';
+
+    try {
+      let blob, outFmt;
+
+      if (mediaType === 'mixed') {
+        outFmt = FORMATS[t].defaultOut;
+      } else {
+        outFmt = $('out-fmt').value;
+      }
+
+      if (t === 'image') {
+        const q = $('img-quality') ? +$('img-quality').value : 90;
+        const mw = $('img-maxw') ? +$('img-maxw').value : 0;
+        // fake smooth progress
+        progSlot.style.width = '40%';
+        blob = await convertImage(file, outFmt, q, mw);
+        progSlot.style.width = '100%';
+      } else if (t === 'audio') {
+        const ab = $('audio-bitrate') ? $('audio-bitrate').value : '192k';
+        blob = await convertWithFFmpeg(file, outFmt, { audioBitrate: ab }, (p) => {
+          progSlot.style.width = p + '%';
+        });
+        progSlot.style.width = '100%';
+      } else if (t === 'video') {
+        const vr = $('vid-res') ? $('vid-res').value : 'original';
+        const vb = $('vid-bitrate') ? $('vid-bitrate').value : '2M';
+        const ex = $('vid-extract') ? $('vid-extract').value === 'yes' : false;
+        // if extracting audio, force output to mp3
+        const realOut = ex ? 'mp3' : outFmt;
+        blob = await convertWithFFmpeg(file, realOut, {
+          videoBitrate: vb,
+          audioBitrate: '192k',
+          scale: vr,
+          extractAudio: ex,
+        }, (p) => {
+          progSlot.style.width = p + '%';
+        });
+        outFmt = realOut;
+        progSlot.style.width = '100%';
+      }
+
+      // build download
+      const url = URL.createObjectURL(blob);
+      const baseName = file.name.replace(/\.[^.]+$/, '');
+      const outName = `${baseName}.${outFmt}`;
+
+      item.classList.remove('running');
+      item.classList.add('done');
+      statusSlot.textContent = `→ ${fmtBytes(blob.size)} · ${outFmt.toUpperCase()}`;
+
+      // inject download link
+      const dl = document.createElement('a');
+      dl.className = 'mini-btn';
+      dl.href = url;
+      dl.download = outName;
+      dl.textContent = '↓ SAVE';
+      actions.insertBefore(dl, actions.firstChild);
+
+      results.push({ blob, outName });
+    } catch (err) {
+      console.error(err);
+      item.classList.remove('running');
+      item.classList.add('err');
+      statusSlot.textContent = 'FAILED · ' + (err.message || '').slice(0,40);
+    }
+  }
+
+  convertBtn.disabled = false;
+
+  // offer "download all" if multiple
+  if (results.length > 1) {
+    showStatus(`<b>Done.</b> ${results.length} files converted · hit ↓ SAVE on each row`);
+  } else if (results.length === 1) {
+    showStatus(`<b>Done.</b> Hit ↓ SAVE to download`);
+  }
+}
+</script>
+
+</body>
+</html>
